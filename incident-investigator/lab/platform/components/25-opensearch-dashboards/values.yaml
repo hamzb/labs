@@ -1,0 +1,59 @@
+fullnameOverride: opensearch-dashboards
+replicaCount: 1
+image:
+  tag: "3.9.0"
+opensearchHosts: "https://opensearch.monitoring.svc.cluster.local:9200"
+
+service:
+  type: NodePort
+  port: 5601
+  nodePort: 30561
+
+serviceAccount:
+  automountServiceAccountToken: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: null
+    memory: 1Gi
+
+extraEnvs:
+  - name: OPENSEARCH_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: opensearch-dashboards-server
+        key: password
+  - name: DASHBOARDS_COOKIE_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: opensearch-dashboards-server
+        key: cookie
+  - name: NODE_OPTIONS
+    value: "--max-old-space-size=512"
+
+config:
+  opensearch_dashboards.yml: |
+    server.name: opensearch-dashboards
+    server.host: "0.0.0.0"
+    server.port: 5601
+    opensearch.ssl.verificationMode: none
+    opensearch.username: kibanaserver
+    opensearch.password: "${OPENSEARCH_PASSWORD}"
+    opensearch.requestHeadersAllowlist: [authorization, securitytenant]
+    opensearch_security.multitenancy.enabled: true
+    opensearch_security.multitenancy.tenants.preferred: [Global, Private]
+    opensearch_security.cookie.secure: false
+    opensearch_security.cookie.password: "${DASHBOARDS_COOKIE_PASSWORD}"
+
+readinessProbe:
+  tcpSocket: null
+  httpGet:
+    path: /app/login
+    port: 5601
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 12

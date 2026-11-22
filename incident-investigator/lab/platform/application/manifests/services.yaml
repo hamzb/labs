@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  labels:
+    app: orders
+    monitoring: order-processing
+spec:
+  type: ClusterIP
+  selector:
+    app: orders
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+  labels:
+    app: inventory
+    monitoring: order-processing
+spec:
+  type: ClusterIP
+  selector:
+    app: inventory
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: traffic
+  labels:
+    app: traffic
+    monitoring: order-processing
+spec:
+  selector:
+    app: traffic
+  ports:
+    - name: http
+      port: 8080

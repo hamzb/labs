@@ -1,0 +1,50 @@
+clusterName: opensearch
+fullnameOverride: opensearch
+nodeGroup: master
+masterService: opensearch
+singleNode: true
+replicas: 1
+opensearchJavaOpts: "-Xms512m -Xmx512m"
+
+image:
+  tag: "3.9.0"
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1536Mi
+  limits:
+    memory: 2Gi
+
+persistence:
+  enabled: true
+  imageTag: "1.37.0"
+  storageClass: standard
+  size: 5Gi
+
+sysctl:
+  enabled: false
+sysctlInit:
+  enabled: false
+
+extraEnvs:
+  - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: opensearch-admin
+        key: password
+
+secretMounts:
+  - name: opensearch-log-writer
+    secretName: opensearch-log-writer
+    path: /run/lab/log-writer
+  - name: opensearch-log-reader
+    secretName: opensearch-log-reader
+    path: /run/lab/log-reader
+  - name: opensearch-dashboards-server
+    secretName: opensearch-dashboards-server
+    path: /run/lab/dashboards-server
+
+service:
+  type: NodePort
+  nodePort: 30920

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "update": "disable",
+  "share": "disabled",
+  "instructions": [
+    "/workspace/AGENTS.md"
+  ],
+  "permissions": [
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "apiKey": "{env:ANTHROPIC_API_KEY}"
+      }
+    },
+    "openai": {
+      "settings": {
+        "apiKey": "{env:OPENAI_API_KEY}"
+      }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "prometheus": {
+        "type": "local",
+        "command": [
+          "prometheus-mcp-server",
+          "--prometheus.url={env:PROMETHEUS_URL}",
+          "--prometheus.timeout=15s",
+          "--prometheus.truncation-limit=100",
+          "--mcp.tools=list_alerts",
+          "--mcp.tools=list_rules",
+          "--mcp.tools=list_targets",
+          "--no-docs.auto-update",
+          "--web.listen-address=127.0.0.1:0"
+        ],
+        "disabled": false,
+        "codemode": false,
+        "timeout": {
+          "startup": 20000,
+          "catalog": 20000,
+          "execution": 20000
+        }
+      },
+      "kubernetes": {
+        "type": "local",
+        "command": [
+          "kubernetes-mcp-server",
+          "--config",
+          "/opt/investigator/config/kubernetes.toml"
+        ],
+        "environment": {
+          "KUBECONFIG": "{env:KUBECONFIG}"
+        },
+        "disabled": false,
+        "codemode": false,
+        "timeout": {
+          "startup": 20000,
+          "catalog": 20000,
+          "execution": 20000
+        }
+      },
+      "opensearch": {
+        "type": "local",
+        "command": [
+          "opensearch-mcp-server-py",
+          "--mode",
+          "single",
+          "--transport",
+          "stdio",
+          "--config",
+          "/opt/investigator/config/opensearch.yaml"
+        ],
+        "environment": {
+          "OPENSEARCH_URL": "{env:OPENSEARCH_URL}",
+          "OPENSEARCH_USERNAME": "{env:OPENSEARCH_LOG_READER_USERNAME}",
+          "OPENSEARCH_PASSWORD": "{env:OPENSEARCH_LOG_READER_PASSWORD}",
+          "OPENSEARCH_SSL_VERIFY": "{env:OPENSEARCH_SSL_VERIFY}",
+          "OPENSEARCH_DYNAMIC_CONNECTION": "false",
+          "OPENSEARCH_TIMEOUT": "15",
+          "OPENSEARCH_MAX_RESPONSE_SIZE": "1048576"
+        },
+        "disabled": false,
+        "codemode": false,
+        "timeout": {
+          "startup": 60000,
+          "catalog": 60000,
+          "execution": 60000
+        }
+      }
+    }
+  }
+}

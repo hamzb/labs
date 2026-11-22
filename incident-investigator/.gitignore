@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+results/
+
+# Local credentials, caches, and agent configuration
+.agents/
+.aws/
+.codex/
+*.key
+*.pem
+kubeconfig
+kubeconfig.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+
+# Drafts and planning notes remain in the private repository
+/docs/article-plan.md
+/docs/article_part*/
+/Notes.txt
+/next-phase.md

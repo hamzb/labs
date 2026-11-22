@@ -1,0 +1,2 @@
+opensearch-mcp-server-py==0.12.0
+mcp[cli]==2.3.0

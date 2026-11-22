@@ -1,0 +1,42 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: order-processing
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      monitoring: order-processing
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: order-processing
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: order-processing
+      rules:
+        - alert: OrdersHighErrorRate
+          expr: |
+            sum(rate(application_http_requests_total{namespace="application",service="orders",route="/orders",status=~"5.."}[2m]))
+            / clamp_min(sum(rate(application_http_requests_total{namespace="application",service="orders",route="/orders"}[2m])), 0.001) > 0.1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: More than 10% of order requests are failing
+        - alert: OrdersHighLatency
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(application_http_request_duration_seconds_bucket{namespace="application",service="orders",route="/orders"}[2m]))) > 1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: Order request p95 latency exceeds one second

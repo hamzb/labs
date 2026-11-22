@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+kubeconfig
+kubeconfig.*
+*.key
+*.pem
+results/
+state/
+backups/
+fault_test_results/

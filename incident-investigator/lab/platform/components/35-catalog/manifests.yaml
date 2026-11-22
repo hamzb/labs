@@ -1,0 +1,141 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog
+  namespace: catalog
+data:
+  catalog.json: |
+    {
+      "services": [
+        {
+          "name": "orders",
+          "application": "order-processing",
+          "description": "Accepts orders and calls Inventory to reserve stock.",
+          "owner": "lab-application-team",
+          "namespace": "application",
+          "workload": "deployment/orders",
+          "service": "orders",
+          "dependencies": ["inventory"],
+          "telemetry": {
+            "metrics": "application_http_requests_total{namespace=\"application\",service=\"orders\"}",
+            "latency": "application_http_request_duration_seconds_bucket{namespace=\"application\",service=\"orders\"}",
+            "logs": {"index": "lab-logs-*", "kubernetes.namespace_name": "application", "event.service": "orders"}
+          }
+        },
+        {
+          "name": "inventory",
+          "application": "order-processing",
+          "description": "Reserves stock transactionally in PostgreSQL. Opens a database connection per reservation.",
+          "owner": "lab-application-team",
+          "namespace": "application",
+          "workload": "deployment/inventory",
+          "service": "inventory",
+          "dependencies": ["postgres"],
+          "telemetry": {
+            "metrics": "application_http_requests_total{namespace=\"application\",service=\"inventory\"}",
+            "dependency_latency": "application_dependency_duration_seconds_bucket{namespace=\"application\",service=\"inventory\",dependency=\"postgres\"}",
+            "logs": {"index": "lab-logs-*", "kubernetes.namespace_name": "application", "event.service": "inventory"}
+          }
+        },
+        {
+          "name": "postgres",
+          "application": "order-processing",
+          "description": "Inventory database storing products and reservations; connection limit 30, including reserved slots.",
+          "owner": "lab-application-team",
+          "namespace": "application",
+          "workload": "statefulset/postgres",
+          "service": "postgres",
+          "dependencies": [],
+          "telemetry": {
+            "metrics": "kube_pod_container_status_restarts_total{namespace=\"application\",container=\"postgres\"}",
+            "logs": {"index": "lab-logs-*", "kubernetes.namespace_name": "application", "kubernetes.labels.app": "postgres", "message_field": "log"}
+          }
+        },
+        {
+          "name": "traffic",
+          "application": "order-processing",
+          "description": "Submits one order per second when healthy, rotating through three products. One request in flight; throughput falls during latency incidents.",
+          "owner": "lab-application-team",
+          "namespace": "application",
+          "workload": "deployment/traffic",
+          "service": "traffic",
+          "dependencies": ["orders"],
+          "telemetry": {
+            "metrics": "application_http_requests_total{namespace=\"application\",service=\"traffic\"}",
+            "logs": {"index": "lab-logs-*", "kubernetes.namespace_name": "application", "event.service": "traffic"}
+          }
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: catalog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog
+  template:
+    metadata:
+      labels:
+        app: catalog
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: catalog
+          image: python:3.14-alpine@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67
+          command: [python3, -m, http.server, "8080", --bind, "0.0.0.0", --directory, /catalog]
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /catalog.json
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /catalog.json
+              port: http
+          volumeMounts:
+            - name: catalog
+              mountPath: /catalog
+              readOnly: true
+      volumes:
+        - name: catalog
+          configMap:
+            name: catalog
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  namespace: catalog
+spec:
+  type: NodePort
+  selector:
+    app: catalog
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30081

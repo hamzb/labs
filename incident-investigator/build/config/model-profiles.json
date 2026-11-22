@@ -1,0 +1,21 @@
+{
+  "default_profile": "openai",
+  "profiles": {
+    "anthropic": {
+      "model": "anthropic/claude-fable-5-1",
+      "small_model": "anthropic/claude-haiku-5-5",
+      "agent_models": {
+        "general": "anthropic/claude-sonnet-5-5",
+        "explore": "anthropic/claude-haiku-5-5"
+      }
+    },
+    "openai": {
+      "model": "openai/gpt-6-luna",
+      "small_model": "openai/gpt-6-luna",
+      "agent_models": {
+        "general": "openai/gpt-6-luna",
+        "explore": "openai/gpt-6-luna"
+      }
+    }
+  }
+}

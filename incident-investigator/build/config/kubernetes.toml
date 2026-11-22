@@ -1,0 +1,8 @@
+read_only = true
+toolsets = ["core"]
+enabled_tools = ["pods_list_in_namespace", "pods_get", "pods_log", "events_list", "resources_get", "resources_list"]
+
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"

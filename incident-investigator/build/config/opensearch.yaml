@@ -1,0 +1,8 @@
+tool_filters:
+  disabled_tools_regex:
+    - '^(?!(ListIndexTool|IndexMappingTool|SearchIndexTool)$).*'
+  settings:
+    allow_write: false
+tools:
+  SearchIndexTool:
+    max_size_limit: 50
