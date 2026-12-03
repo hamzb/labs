@@ -22,7 +22,7 @@ build/
 
 ## Build
 
-Requirements: Linux Docker Engine with host networking and an OpenCode client compatible with the packaged server, **2.3.0**. The upstream OpenCode base image is pinned by digest. Alpine packages and Python dependencies are installed at build time; Prometheus and Kubernetes native binaries are pinned and checksum-verified for amd64/arm64.
+Requirements: Docker, kind, kubectl and an OpenCode client compatible with the packaged server, **2.3.0**. The upstream OpenCode base image is pinned by digest. Alpine packages and Python dependencies are installed at build time; Prometheus and Kubernetes native binaries are pinned and checksum-verified for amd64/arm64.
 
 ```bash
 docker build -t incident-investigator:local build
@@ -50,44 +50,7 @@ These select the main investigator, title generation, general subagent, and expl
 
 ## Run
 
-First obtain an **investigator-only kubeconfig**, containing an expiring read-only service-account token, the cluster endpoint, and its CA. Do not mount the administrative kubeconfig exported by the lab. See [access preparation](lab/investigator/README.md#prepare) for the lab identity and file handling.
-
-After building the image and provisioning the platform, follow the [access preparation instructions](lab/investigator/README.md#prepare). Preparation initializes persistent directory permissions and creates `lab/investigator/.env` and the investigator-only kubeconfig. Fill in the selected model-provider API key in that file, then start the agent:
-
-```bash
-docker run -d --name investigator --init --network host --read-only \
-  --cap-drop ALL --security-opt no-new-privileges \
-  --tmpfs /home/investigator:uid=10001,gid=10001,mode=0700 \
-  --mount "type=bind,src=$(pwd)/lab/investigator/state/opencode,dst=/home/investigator/.local" \
-  --mount "type=bind,src=$(pwd)/lab/investigator/state/workspace,dst=/workspace" \
-  --tmpfs /tmp:mode=1777 \
-  --mount "type=bind,src=$(pwd)/lab/investigator/kubeconfig,dst=/tmp/investigator.kubeconfig,readonly" \
-  --env-file lab/investigator/.env incident-investigator:local
-```
-
-For the OpenAI profile, set `INVESTIGATOR_MODEL_PROFILE=openai` and `OPENAI_API_KEY` in `lab/investigator/.env`. Do not inject unused provider keys, the host access file `lab/.env`, or administrative credentials.
-
-Wait until health is `healthy`, then attach:
-
-```bash
-docker inspect --format '{{.State.Health.Status}}' investigator
-set -a
-source lab/.env
-set +a
-opencode --server "$OPENCODE_SERVER_URL"
-```
-
-Use the host OpenCode 2.3.0 client. `lab/.env` supplies the server URL and `OPENCODE_PASSWORD`; the authentication username is fixed to `opencode`. Do not pass `/workspace` as a positional host path: that argument changes the host client's local directory. The client falls back to the server's default location, `/workspace`, when the host directory is unavailable remotely. Docker health checks authenticated `/api/info`, not models or evidence sources. MCP connections load asynchronously; `check-health.py` waits for their status. No paid startup probes are made.
-
-OpenCode listens only on `127.0.0.1:4096`. Host networking makes the lab's localhost endpoints reachable; it also grants access to other workstation-local services. There are no published Docker ports.
-
-```bash
-docker logs investigator
-docker rm -f investigator
-unset OPENCODE_PASSWORD
-```
-
-Sessions and workspace artifacts persist under the gitignored `lab/investigator/state/`. Reuse these mounts when recreating the container; deleting the host directory deletes that history. Rerunning preparation preserves existing contents. Rotate or renew the Kubernetes credential outside the agent when it expires.
+After provisioning the platform, configure the selected model-provider key and deploy the agent with `make -C lab/platform investigator`. Use `make -C lab/platform investigator-check` to check the pod and MCP connections. The host OpenCode client connects over a Kubernetes port-forward. See the [deployment and access guide](lab/investigator/README.md) for the private settings file, Service URLs, and connection commands.
 
 ## Configuration
 
@@ -96,13 +59,13 @@ Sessions and workspace artifacts persist under the gitignored `lab/investigator/
 - `build/config/opensearch.yaml` and `build/config/kubernetes.toml`: native tool restrictions; no custom server code.
 - `build/instructions/main/` and `tools/`: all UTF-8 text files are merged at build time, main first, then tools, sorting paths lexically within each directory. The image stores the result at `/opt/investigator/instructions/AGENTS.md`; startup copies it to `/workspace/AGENTS.md`.
 
-Users select a packaged model profile and supply credentials, not their own OpenCode configuration. Startup rejects configuration overrides and checks required variables plus kubeconfig readability. There is no installation, connectivity-check, or model-validation framework. Adding tools means explicitly changing this image, its configuration, instructions, and tests.
+Users select a packaged model profile and supply credentials, not their own OpenCode configuration. Startup rejects configuration overrides and checks required variables and any explicitly supplied external kubeconfig. There is no installation, connectivity-check, or model-validation framework. Adding tools means explicitly changing this image, its configuration, instructions, and tests.
 
-Default endpoints are `http://localhost:9090` for Prometheus and `https://localhost:9200` for OpenSearch. Kubernetes uses the endpoint in its credential file. The lab catalog uses `http://<kind-node-ip>:30081/catalog.json`; access preparation discovers the address and sets `CATALOG_URL`. Override documented settings with `docker run --env NAME=value`; secrets should use exported variables and `--env NAME` instead. See [packaged tool configuration](build/config/) and the [lab platform guide](lab/platform/README.md).
+The Deployment sets in-cluster Service URLs for Prometheus, OpenSearch and the JSON catalog. The Kubernetes MCP server uses the pod’s service account and cluster CA. See the [Deployment](lab/investigator/deployment.yaml).
 
 ## Safety
 
-Use least-privilege service accounts. Kubernetes RBAC and OpenSearch roles enforce downstream access; MCP filters are additional guardrails. The image still allows local shell execution, so it is **not a credential-isolation boundary**: the agent can read its injected environment or kubeconfig. Do not expose it as a shared server or mount the Docker socket.
+Use least-privilege service accounts. Kubernetes RBAC and OpenSearch roles enforce downstream access; MCP filters are additional guardrails. The image still allows local shell execution, so it is **not a credential-isolation boundary**: the agent can read its injected environment and service account token. Do not expose it as a shared server or mount the Docker socket.
 
 Raw OpenCode/integration process output is suppressed rather than forwarded into container logs. Debug with synthetic credentials. OpenSearch TLS verification defaults to disabled for this lab's demo certificate only; use trusted certificates and verification outside the lab.
 

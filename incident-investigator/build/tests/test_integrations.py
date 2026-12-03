@@ -26,7 +26,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(settings["OPENSEARCH_PASSWORD"], "{env:OPENSEARCH_LOG_READER_PASSWORD}")
         self.assertEqual(settings["OPENSEARCH_USERNAME"], "{env:OPENSEARCH_LOG_READER_USERNAME}")
         self.assertEqual(settings["OPENSEARCH_DYNAMIC_CONNECTION"], "false")
-        self.assertEqual(self.config["mcp"]["servers"]["kubernetes"]["environment"]["KUBECONFIG"], "{env:KUBECONFIG}")
+        self.assertNotIn("KUBECONFIG", json.dumps(self.config["mcp"]["servers"]["kubernetes"]))
 
     def test_prometheus_has_no_mutating_tools_or_fixed_listener(self):
         command = self.config["mcp"]["servers"]["prometheus"]["command"]

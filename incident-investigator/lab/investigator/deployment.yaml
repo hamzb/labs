@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: investigator-state
+  namespace: application
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: investigator
+  namespace: application
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: investigator
+  template:
+    metadata:
+      labels:
+        app: investigator
+    spec:
+      serviceAccountName: investigator
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: prepare-state
+          image: incident-investigator:pod
+          imagePullPolicy: Never
+          command: ["sh", "-ec", "umask 077; mkdir -p /state/opencode /state/workspace"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: state
+              mountPath: /state
+      containers:
+        - name: investigator
+          image: incident-investigator:pod
+          imagePullPolicy: Never
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          envFrom:
+            - secretRef:
+                name: investigator-runtime
+          env:
+            - name: PROMETHEUS_URL
+              value: http://monitoring-prometheus.monitoring.svc:9090
+            - name: OPENSEARCH_URL
+              value: https://opensearch.monitoring.svc:9200
+            - name: CATALOG_URL
+              value: http://catalog.catalog.svc:8080/catalog.json
+          readinessProbe:
+            exec:
+              command: ["python3", "/opt/investigator/scripts/agent.py", "health"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: home
+              mountPath: /home/investigator
+            - name: tmp
+              mountPath: /tmp
+            - name: state
+              mountPath: /home/investigator/.local
+              subPath: opencode
+            - name: state
+              mountPath: /workspace
+              subPath: workspace
+      volumes:
+        - name: home
+          emptyDir:
+            medium: Memory
+        - name: tmp
+          emptyDir:
+            medium: Memory
+        - name: state
+          persistentVolumeClaim:
+            claimName: investigator-state

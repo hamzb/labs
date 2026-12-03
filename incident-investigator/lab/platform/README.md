@@ -1,6 +1,6 @@
 # Platform Lab
 
-Provision a single-node kind cluster with Prometheus, Alertmanager, OpenSearch, OpenSearch Dashboards, Fluent Bit, a ConfigMap-backed HTTP catalog, and an order-processing application. The investigator runs outside Kubernetes. Platform scripts and kind configuration live under `setup/`; individual platform components live under `components/`. Application code, manifests, and installation live under [application/](application/README.md). The Makefile remains in this directory.
+Provision a single-node kind cluster with Prometheus, Alertmanager, OpenSearch, OpenSearch Dashboards, Fluent Bit, a ConfigMap-backed HTTP catalog, and an order-processing application. The investigator runs as a separate Deployment in the application namespace. Platform scripts and kind configuration live under `setup/`; individual platform components live under `components/`. Application code, manifests, and installation live under [application/](application/README.md). The Makefile remains in this directory.
 
 `setup/install.sh` installs namespaces, monitoring, OpenSearch, Dashboards, and Fluent Bit, then calls `application/install.sh` to build/load the application, apply its manifests, update the catalog and investigator RBAC, and validate application telemetry. Chart versions and Helm commands are defined in the platform script. OpenSearch's `configure.sh` runs inside its pod after deployment to configure users, roles, and indexes. Installation finishes with `setup/validate.sh`.
 
@@ -37,7 +37,7 @@ make -C lab/platform down CONFIRM=yes
 
 Kubeconfig and Helm state remain under `lab/.state/`; commands explicitly target the lab context. The user's normal kubeconfig and Helm repositories are not changed. `down` requires confirmation and deletes the cluster, credentials, and all PVC data, but does not prune images or delete other clusters.
 
-After creation, run `make -C lab/platform env` to generate the gitignored host access file `lab/.env` with mode `600`. It discovers localhost component URLs and the Kubernetes API endpoint, records the absolute administrative `KUBECONFIG` and `KUBE_CONTEXT`, and exports the OpenSearch administrator login for API/Dashboards access. If investigator inputs exist, it also exports the OpenCode URL and `OPENCODE_PASSWORD` (the username is always `opencode`). Investigator token expiry is retained when refreshing this file. Model keys, log-writer credentials, and Dashboards backend credentials are excluded. The file is for your host clients; do not inject it into the agent or use it as setup input. Regenerate after changing credentials or recreating the lab. Every variable is exported; load the file in Bash with `source lab/.env`.
+After creation, run `make -C lab/platform env` to generate the gitignored host access file `lab/.env` with mode `600`. It discovers localhost component URLs and the Kubernetes API endpoint, records the absolute administrative `KUBECONFIG` and `KUBE_CONTEXT`, and exports the OpenSearch administrator login for API/Dashboards access. If the investigator runtime Secret exists, it also exports the OpenCode URL and `OPENCODE_PASSWORD` (the username is always `opencode`). Model keys, log-writer credentials, and Dashboards backend credentials are excluded. The file is for your host clients; do not inject it into the agent or use it as setup input. Regenerate after changing credentials or recreating the lab. Every variable is exported; load the file in Bash with `source lab/.env`.
 
 ```bash
 kubectl --kubeconfig lab/.state/kubeconfig -n monitoring get pods,pvc
@@ -55,7 +55,7 @@ kubectl --kubeconfig lab/.state/kubeconfig -n monitoring logs opensearch-0 -c op
 
 ## Localhost Access
 
-The host URLs below also work inside the investigator container with Linux `--network host`. Ordinary bridge-network containers cannot use these localhost URLs; Kubernetes service DNS names are not normally available outside the cluster.
+The following URLs serve workstation clients. The investigator Deployment uses in-cluster Service DNS names. See the [agent deployment guide](../investigator/README.md).
 
 | Endpoint | Host URL | Service NodePort |
 | --- | --- | --- |
@@ -86,11 +86,11 @@ If you installed kubectl globally, use `kubectl` instead of `lab/.state/bin/kube
 
 For API access, `curl -k -u admin https://localhost:9200` prompts for the same password; `-k` accepts the lab's demo TLS certificate. Prometheus and Alertmanager are available directly at the URLs above.
 
-The catalog is served by a small Python HTTP container from the `catalog` ConfigMap. It uses NodePort 30081 on the kind node IP, so adding it does not require changing the node's localhost port mappings. `make -C lab/platform env` discovers and exports its full `CATALOG_URL`, which also works from the investigator's host network. Edit the JSON in the [catalog ConfigMap](components/35-catalog/manifests.yaml) and reapply the manifest; the mounted file updates without an image rebuild. Kubernetes API access uses the endpoint and CA in `lab/.state/kubeconfig`; `make -C lab/platform env` records its dynamically allocated port as `KUBERNETES_API_URL`.
+The catalog is served by a small Python HTTP container from the `catalog` ConfigMap. It uses NodePort 30081 on the kind node IP, so adding it does not require changing the node's localhost port mappings. `make -C lab/platform env` discovers and exports its full `CATALOG_URL` for workstation use. Edit the JSON in the [catalog ConfigMap](components/35-catalog/manifests.yaml) and reapply the manifest; the mounted file updates without an image rebuild. Kubernetes API access uses the endpoint and CA in `lab/.state/kubeconfig`; `make -C lab/platform env` records its dynamically allocated port as `KUBERNETES_API_URL`.
 
 ## Credentials and Security
 
-The `40-investigator-access` component creates the `application/investigator` service account with read access to selected cluster resources. It cannot read Secrets, execute in pods, or modify resources. Supply an expiring token in a separate investigator-only kubeconfig as described in [investigator access preparation](../investigator/README.md#prepare); the lab's administrative kubeconfig must stay outside the agent.
+The `40-investigator-access` component creates the `application/investigator` service account with read access to selected cluster resources. It cannot read Secrets, execute in pods, or modify resources. The investigator pod opts in to the projected, rotating token for this account. The administrative kubeconfig is for operator commands only.
 
 The OpenSearch installer generates passwords directly into Kubernetes Secrets through stdin, never into source files or Helm values. Existing Secrets are reused:
 

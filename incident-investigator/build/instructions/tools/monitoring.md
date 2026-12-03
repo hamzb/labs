@@ -20,4 +20,4 @@ The application catalog is available at `CATALOG_URL`. Fetch it using `curl --fa
 
 ## Shared access and safety rules
 
-Never inspect or print credential environment variables. These tools provide investigation evidence, not remediation access.
+Never inspect or print credential environment variables. Use these sources for application evidence. Leave direct calls to application health, metrics, and business endpoints to operator checks.

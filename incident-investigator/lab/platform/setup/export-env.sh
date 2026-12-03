@@ -2,7 +2,7 @@
 # Export host access endpoints and login credentials to the gitignored lab/.env file.
 set +x
 set -euo pipefail
-source "$(dirname "$0")/common.sh"
+source "$(dirname "$0")/common.sh" --operator-access
 require docker kubectl jq
 
 [[ -f "$KUBECONFIG" ]] || { echo 'Create the lab before exporting its environment.' >&2; exit 1; }
@@ -40,17 +40,9 @@ kubectl --context "$LAB_CONTEXT" -n monitoring get secret opensearch-admin -o js
     jq -er '.data.password | select(type == "string" and length > 0) | @base64d |
         select(length > 0) | "OPENSEARCH_ADMIN_PASSWORD=" + (. | @sh)' >> "$temporary"
 
-if [[ -f "${LAB_ROOT}/investigator/.env" ]]; then
-    jq -nr --rawfile runtime "${LAB_ROOT}/investigator/.env" '
-        [$runtime | split("\n")[] |
-            capture("^(?<key>OPENCODE_PASSWORD|OPENCODE_SERVER_PASSWORD)=(?<value>.*)$")] | from_entries as $settings |
-        "OPENCODE_SERVER_URL=http://127.0.0.1:4096",
-        (if ($settings.OPENCODE_PASSWORD // $settings.OPENCODE_SERVER_PASSWORD) then
-            "OPENCODE_PASSWORD=" + ($settings.OPENCODE_PASSWORD // $settings.OPENCODE_SERVER_PASSWORD | @sh) else empty end)' >> "$temporary"
-fi
-if [[ -f "${LAB_ROOT}/.env" ]]; then
-    sed -n 's/^export //; /^KUBERNETES_TOKEN_EXPIRES_AT=/p' "${LAB_ROOT}/.env" >> "$temporary"
-fi
+kubectl --context "$LAB_CONTEXT" -n application get secret investigator-runtime --ignore-not-found -o json |
+    jq -r '"OPENCODE_SERVER_URL=http://127.0.0.1:4096",
+        ("OPENCODE_PASSWORD=" + (.data.OPENCODE_PASSWORD | @base64d | @sh))' >> "$temporary"
 
 sed -i 's/^/export /' "$temporary"
 chmod 600 "$temporary"

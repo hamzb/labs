@@ -43,7 +43,7 @@ Tools read packaged configuration and consume runtime credentials directly. Open
 ### Access Credentials
 
 - Supply credentials only at runtime through environment variable injection or files in a temporary memory-backed filesystem, such as `tmpfs`. Environment variables are preferred.
-- Tools consume credentials directly. Runtime credential files, including the investigator-only kubeconfig, must remain on a temporary memory-backed filesystem.
+- Tools consume credentials directly. Kubernetes supplies the projected service account token and API CA at runtime.
 - Credentials must not appear in container images, persistent files, logs, tool outputs, model context, responses, or saved incident records.
 
 ### Agent Instructions
@@ -64,16 +64,16 @@ Store main investigation guidance under `instructions/main/` and tool usage guid
 
 ## Running and Using the Agent
 
-- The user starts the preconfigured image, optionally selecting a model profile and supplying credentials, including the investigator-only kubeconfig. No additional tool configuration or instructions are required.
+- The user starts the preconfigured image, optionally selecting a model profile and supplying credentials. No additional tool configuration or instructions are required.
 - Startup validates the selected configuration and presence of required environment variables, installs the prebuilt instructions, and starts OpenCode. Missing required settings prevent startup; external-system outages do not.
 - Container health reflects OpenCode availability only. Do not run automatic model or integration probes; tool failures are reported during investigations. Development tests verify the specific packaged integrations without exposing credentials.
-- OpenCode runs as an HTTP server bound to localhost. The local deployment uses host networking to access monitoring endpoints exposed on the workstation.
+- OpenCode runs as an HTTP server bound to localhost. The pod accesses monitoring systems through Kubernetes Services.
 - The user connects an OpenCode client to the local server endpoint to submit requests and interact with the agent.
-- Run the single container with a documented `docker run` command; no Compose deployment is required. Kubernetes access uses a dedicated read-only kubeconfig supplied at runtime, not the lab administrator identity.
+- Deploy one replica with a dedicated read-only Kubernetes service account. Connect the host client through a port-forward.
 
 ## Sessions and Short-Term Memory
 
 - The initial implementation runs locally for one user. Shared-server session management for multiple users is outside this phase's scope.
 - OpenCode's native session context provides short-term memory for each investigation.
-- Persist native session history and investigation files through host directory mounts so replacing the container retains them. Keep persisted state outside Git and reuse the same mounts with the replacement container.
+- Persist native session history and investigation files in a PVC so replacing the pod retains them.
 - The user manages parallel investigations as separate OpenCode sessions through the client. No custom session-tracking mechanism is required initially.

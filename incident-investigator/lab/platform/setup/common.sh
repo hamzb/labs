@@ -14,6 +14,10 @@ export LC_ALL=C
 export PATH="${LAB_ROOT}/.state/bin:$PATH"
 export KIND_EXPERIMENTAL_PROVIDER=docker
 export KUBECONFIG="${LAB_ROOT}/.state/kubeconfig"
+# Existing-cluster commands may use an operator kubeconfig from a separate checkout.
+if [[ "${1:-}" == "--operator-access" && -n "${LAB_ADMIN_KUBECONFIG:-}" ]]; then
+    export KUBECONFIG="$LAB_ADMIN_KUBECONFIG"
+fi
 export HELM_KUBECONTEXT="$LAB_CONTEXT"
 export HELM_CACHE_HOME="${LAB_ROOT}/.state/helm-cache"
 export HELM_CONFIG_HOME="${LAB_ROOT}/.state/helm-config"

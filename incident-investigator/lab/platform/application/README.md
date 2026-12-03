@@ -38,7 +38,7 @@ The initializer runs only against an empty database volume. Changing `01-schema.
 
 All application Services use internal ClusterIP addresses. No application NodePorts or host endpoint variables are provided. The traffic generator calls Orders inside Kubernetes. The operator's validation script submits an order from the traffic pod using administrator-authorized pod execution; that capability is not granted to the investigator.
 
-The investigator collects application evidence through OpenSearch, Prometheus, Kubernetes, and the catalog. It must not fetch application health, readiness, metrics, or business endpoints directly. Readiness comes from Kubernetes pod conditions; metrics and alerts come from Prometheus. The catalog remains an approved HTTP source. These are instruction and RBAC boundaries, not complete network isolation: the investigator still uses host networking.
+The investigator collects application evidence through OpenSearch, Prometheus, Kubernetes, and the catalog. It must not fetch application health, readiness, metrics, or business endpoints directly. Readiness comes from Kubernetes pod conditions; metrics and alerts come from Prometheus. The catalog remains an approved HTTP source. These are instruction and RBAC boundaries, not complete network isolation: the agent pod can reach other ClusterIP Services unless a network policy restricts egress.
 
 ## Evidence
 

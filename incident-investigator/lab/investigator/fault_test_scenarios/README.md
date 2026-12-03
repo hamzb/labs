@@ -28,7 +28,7 @@ Use two small Python HTTP services, initially one replica each, in the `applicat
 
 ## Execution procedure
 
-1. Verify backend reads, catalog contents, successful application requests, and telemetry independently of the investigator. If Kubernetes authentication fails, refresh access before testing.
+1. Verify backend reads, catalog contents, successful application requests, and telemetry independently of the investigator. If Kubernetes authentication fails, check pod token projection and the service account binding before testing.
 2. Establish at least 15 minutes of healthy baseline traffic. Ask the agent:
 
    > Check the health of the order-processing application over the last 15 minutes. Use the catalog to identify dependencies and telemetry. Summarize request success, errors, latency, and Kubernetes health with supporting evidence.

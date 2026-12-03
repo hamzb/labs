@@ -9,7 +9,7 @@ from build.scripts.compile_profiles import compile_profiles
 
 
 TOOL_ENVIRONMENT = {
-    "PROMETHEUS_URL": "http://localhost:9090", "KUBECONFIG": "/tmp/investigator.kubeconfig",
+    "PROMETHEUS_URL": "http://localhost:9090",
     "OPENSEARCH_URL": "https://localhost:9200", "OPENSEARCH_LOG_READER_USERNAME": "reader",
     "OPENSEARCH_LOG_READER_PASSWORD": "test-reader-secret", "OPENSEARCH_SSL_VERIFY": "false",
 }

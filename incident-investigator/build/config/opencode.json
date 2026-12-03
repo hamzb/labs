@@ -59,9 +59,6 @@
           "--config",
           "/opt/investigator/config/kubernetes.toml"
         ],
-        "environment": {
-          "KUBECONFIG": "{env:KUBECONFIG}"
-        },
         "disabled": false,
         "codemode": false,
         "timeout": {

@@ -32,7 +32,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     OPENSEARCH_URL=https://localhost:9200 \
     OPENSEARCH_LOG_READER_USERNAME=lab_log_reader \
     OPENSEARCH_SSL_VERIFY=false \
-    KUBECONFIG=/tmp/investigator.kubeconfig \
     CATALOG_URL=""
 USER investigator
 WORKDIR /workspace
