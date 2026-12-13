@@ -1,14 +1,3 @@
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: investigator-state
-  namespace: application
-spec:
-  accessModes: [ReadWriteOnce]
-  resources:
-    requests:
-      storage: 1Gi
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -62,12 +51,17 @@ spec:
             - secretRef:
                 name: investigator-runtime
           env:
+            - name: INVESTIGATOR_LISTEN_HOST
+              value: "0.0.0.0"
             - name: PROMETHEUS_URL
               value: http://monitoring-prometheus.monitoring.svc:9090
             - name: OPENSEARCH_URL
               value: https://opensearch.monitoring.svc:9200
             - name: CATALOG_URL
               value: http://catalog.catalog.svc:8080/catalog.json
+          ports:
+            - name: http
+              containerPort: 4096
           readinessProbe:
             exec:
               command: ["python3", "/opt/investigator/scripts/agent.py", "health"]

@@ -1,6 +1,6 @@
 # Order-processing application
 
-Small HTTP services and PostgreSQL provide real dependency calls, transactions, and telemetry for the [three investigation scenarios](../../investigator/fault_test_scenarios/README.md). This directory installs the healthy baseline and includes timed injections for all three scenarios.
+Small HTTP services and PostgreSQL provide real dependency calls, transactions, and telemetry for the [three investigation scenarios](../../investigator-setup/fault_test_scenarios/README.md). This directory installs the healthy baseline and includes timed injections for all three scenarios.
 
 ```text
 traffic → orders → inventory → postgres
@@ -62,7 +62,7 @@ API containers run as UID 10001 with read-only filesystems and dropped capabilit
 From the repository root, run the timed fault in an operator terminal:
 
 ```bash
-bash lab/investigator/fault_test_scenarios/wrong-inventory-endpoint.sh
+bash lab/investigator-setup/fault_test_scenarios/wrong-inventory-endpoint.sh
 ```
 
 The script verifies successful orders, changes the Orders dependency URL, verifies HTTP 502 responses, and prints the fault confirmation and scheduled recovery timestamps in UTC. The default fault window is 900 seconds; an optional argument sets 60–3600 seconds. Keep the script running. It restores the original URL on normal completion or a handled interruption, waits for the rollout, and verifies successful orders. Host failure or forced process termination can prevent automatic recovery.
@@ -72,7 +72,7 @@ Start the investigator during the fault window using only the symptoms and confi
 ## Scenario 2: blocked database transactions
 
 ```bash
-bash lab/investigator/fault_test_scenarios/slow-database-transaction.sh
+bash lab/investigator-setup/fault_test_scenarios/slow-database-transaction.sh
 ```
 
 The operator script verifies a successful order, opens a PostgreSQL transaction with row locks on all products, and holds it for 900 seconds by default. Inventory's three-second lock timeout produces database timeout evidence and failed Orders requests while pods remain ready. No stock values or workload configuration are changed. The transaction rolls back automatically after the server-side sleep; a statement timeout provides an additional bound. The script confirms the active lock, verifies an order failure, and verifies a successful order after release. A handled interruption terminates only this run's maintenance session to release its locks early.
@@ -80,7 +80,7 @@ The operator script verifies a successful order, opens a PostgreSQL transaction 
 ## Scenario 3: insufficient Inventory memory
 
 ```bash
-bash lab/investigator/fault_test_scenarios/low-inventory-memory.sh
+bash lab/investigator-setup/fault_test_scenarios/low-inventory-memory.sh
 ```
 
 The operator script saves Inventory's resource settings and rollout strategy under the private `lab/.state/` directory, then lowers its memory limit to 16 MiB and request to 8 MiB. It temporarily selects `Recreate` so the healthy old pod does not mask the failing replacement. The script confirms `OOMKilled`, verifies order failures, and restores the saved settings after 900 seconds from injection. An optional argument selects 60–3600 seconds. It verifies readiness and a successful order after recovery. Keep the operator process running; host failure or forced termination can prevent restoration. The saved settings are retained if recovery fails.

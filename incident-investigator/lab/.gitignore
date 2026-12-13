@@ -1,2 +1,9 @@
 .state/
 .env
+/investigator/runtime-secret.json
+/investigator/.runtime-secret.*
+
+# Private files from the previous agent layout
+/investigator/state/
+/investigator/backups/
+/investigator/fault_test_results/

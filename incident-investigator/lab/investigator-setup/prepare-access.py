@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install model and read-only log credentials into the agent namespace."""
+"""Generate the private Kubernetes Secret manifest for the agent."""
 import argparse
 import base64
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 import secrets
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 
 
 class SettingsError(Exception):
@@ -37,6 +38,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--context", required=True)
     parser.add_argument("--env-file", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     settings = read_settings(args.env_file)
     command = ["kubectl", "--context", args.context]
@@ -52,11 +54,16 @@ def main():
     secret = {"apiVersion": "v1", "kind": "Secret", "type": "Opaque",
               "metadata": {"name": "investigator-runtime", "namespace": "application"},
               "data": {key: base64.b64encode(value.encode()).decode() for key, value in settings.items()}}
-    # Send credentials on stdin. Server-side apply avoids a last-applied copy in annotations.
-    result = subprocess.run(command + ["apply", "--server-side", "--field-manager=investigator-setup", "-f", "-"],
-                            input=json.dumps(secret), text=True, capture_output=True)
-    if result.returncode:
-        raise SettingsError("Could not apply the investigator runtime Secret.")
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.output.parent,
+                            prefix=".runtime-secret.", delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            json.dump(secret, handle, indent=2)
+            handle.write("\n")
+            handle.close()
+            temporary.replace(args.output)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

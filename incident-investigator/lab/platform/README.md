@@ -55,12 +55,13 @@ kubectl --kubeconfig lab/.state/kubeconfig -n monitoring logs opensearch-0 -c op
 
 ## Localhost Access
 
-The following URLs serve workstation clients. The investigator Deployment uses in-cluster Service DNS names. See the [agent deployment guide](../investigator/README.md).
+The following URLs serve workstation clients. The investigator Deployment uses in-cluster Service DNS names. See the [agent deployment guide](../investigator-setup/README.md).
 
 | Endpoint | Host URL | Service NodePort |
 | --- | --- | --- |
 | OpenSearch REST API | `https://localhost:9200` | `opensearch:30920` |
 | OpenSearch Dashboards | `http://localhost:5601` | `opensearch-dashboards:30561` |
+| OpenCode API (after agent deployment) | `http://127.0.0.1:4096` | `investigator:30496` |
 | Prometheus UI/API | `http://localhost:9090` | `monitoring-prometheus:30090` |
 | Alertmanager UI/API | `http://localhost:9093` | `monitoring-alertmanager:30903` |
 | Fluent Bit health/metrics API | `http://localhost:2020/api/v1/health` | `fluent-bit:30020` |
@@ -90,7 +91,7 @@ The catalog is served by a small Python HTTP container from the `catalog` Config
 
 ## Credentials and Security
 
-The `40-investigator-access` component creates the `application/investigator` service account with read access to selected cluster resources. It cannot read Secrets, execute in pods, or modify resources. The investigator pod opts in to the projected, rotating token for this account. The administrative kubeconfig is for operator commands only.
+The [investigator RBAC manifest](../investigator/rbac.yaml) creates the `application/investigator` service account with read access to selected cluster resources. It cannot read Secrets, execute in pods, or modify resources. The investigator pod opts in to the projected, rotating token for this account. The administrative kubeconfig is for operator commands only.
 
 The OpenSearch installer generates passwords directly into Kubernetes Secrets through stdin, never into source files or Helm values. Existing Secrets are reused:
 

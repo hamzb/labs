@@ -23,6 +23,7 @@ docker inspect "${LAB_CLUSTER}-control-plane" --format '{{json .HostConfig.PortB
         ."30020/tcp" == [{HostIp: "127.0.0.1", HostPort: "2020"}] and
         ."30080/tcp" == [{HostIp: "127.0.0.1", HostPort: "8080"}] and
         ."30100/tcp" == [{HostIp: "127.0.0.1", HostPort: "9100"}] and
+        ."30496/tcp" == [{HostIp: "127.0.0.1", HostPort: "4096"}] and
         ."30443/tcp" == [{HostIp: "127.0.0.1", HostPort: "9443"}]' > /dev/null || {
         echo 'Cluster port mappings differ from kind.yaml. Recreate the lab to publish localhost endpoints.' >&2
         exit 1

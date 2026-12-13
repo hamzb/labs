@@ -25,7 +25,7 @@ Alertmanager remains installed in the lab but is not an investigator MCP integra
 | `KUBECONFIG` | Unset in the Deployment; the Kubernetes client discovers the API endpoint and reads the pod’s projected token and CA |
 | `CATALOG_URL` | `http://catalog.catalog.svc:8080/catalog.json` |
 
-Selected model-provider credentials and `OPENCODE_PASSWORD` are also required. Credentials remain environment references or runtime files; never embed them in URLs, image layers, or OpenCode configuration. `lab/investigator/.env` supplies model settings to deployment preparation; the OpenSearch reader password comes from the monitoring namespace. The host-only `lab/.env` contains administrative settings.
+Selected model-provider credentials and `OPENCODE_PASSWORD` are also required. Credentials remain environment references or runtime files; never embed them in URLs, image layers, or OpenCode configuration. `lab/investigator-setup/.env` supplies model settings to deployment preparation; the OpenSearch reader password comes from the monitoring namespace. The host-only `lab/.env` contains administrative settings.
 
 ## Permissions and Native Behavior
 
@@ -39,10 +39,10 @@ Selected model-provider credentials and `OPENCODE_PASSWORD` are also required. C
 
 ## Kubernetes Access
 
-The lab includes `lab/platform/components/40-investigator-access/manifests.yaml`, applied by the existing component installer. To add it to an already running lab without reinstalling anything:
+The application installer and agent deploy script both apply `lab/investigator/rbac.yaml`. To add it to an already running lab without reinstalling anything:
 
 ```bash
-lab/.state/bin/kubectl --kubeconfig lab/.state/kubeconfig apply -f lab/platform/components/40-investigator-access/manifests.yaml
+lab/.state/bin/kubectl --kubeconfig lab/.state/kubeconfig apply -f lab/investigator/rbac.yaml
 ```
 
 It creates `system:serviceaccount:application:investigator` with read access to the lab's pods/logs, events, workloads, services, EndpointSlices, nodes, namespaces, storage resources, ingresses, and network policies. It grants no Secrets, exec, port-forward, or write permissions. Access is cluster-wide for these listed resource types; this is a lab policy, not a production authorization template.

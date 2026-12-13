@@ -25,7 +25,7 @@ down:
 
 .PHONY: investigator investigator-check
 investigator:
-	bash ../investigator/deploy.sh
+	bash ../investigator-setup/deploy.sh
 
 investigator-check:
-	bash -ec 'source setup/common.sh --operator-access; kubectl --context "$$LAB_CONTEXT" -n application exec -i deployment/investigator -c investigator -- python3 - < ../investigator/check-health.py'
+	bash -ec 'source setup/common.sh --operator-access; kubectl --context "$$LAB_CONTEXT" -n application exec -i deployment/investigator -c investigator -- python3 - < ../investigator-setup/check-health.py'

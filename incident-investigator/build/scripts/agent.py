@@ -108,6 +108,7 @@ def start(environment, root=ROOT, workspace=WORKSPACE):
     kubeconfig = prepared.get("KUBECONFIG")
     if kubeconfig and (not Path(kubeconfig).is_file() or not os.access(kubeconfig, os.R_OK)):
         raise StartupError("provide a readable KUBECONFIG credential file")
+    listen_host = prepared.get("INVESTIGATOR_LISTEN_HOST", "127.0.0.1")
     workspace.mkdir(parents=True, exist_ok=True)
     install_instructions(root, workspace)
     os.chdir(workspace)
@@ -115,7 +116,7 @@ def start(environment, root=ROOT, workspace=WORKSPACE):
     with open(os.devnull, "w") as output:
         os.dup2(output.fileno(), 1)
         os.dup2(output.fileno(), 2)
-    os.execvpe("opencode", ["opencode", "serve", "--hostname", "127.0.0.1", "--port", "4096"], prepared)
+    os.execvpe("opencode", ["opencode", "serve", "--hostname", listen_host, "--port", "4096"], prepared)
 
 
 def healthcheck():

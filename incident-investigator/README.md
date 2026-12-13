@@ -37,7 +37,7 @@ Both model profiles are included. `INVESTIGATOR_MODEL_PROFILE` selects one at st
 
 These are packaged assignments, not evaluated quality recommendations. Profiles select models only; they cannot change tool access or instructions. There is no automatic task router, ensemble, or provider fallback. Each inference uses one model.
 
-Override model assignments in the container's `lab/investigator/.env` using full `provider/model` IDs:
+Override model assignments in the container's `lab/investigator-setup/.env` using full `provider/model` IDs:
 
 ```dotenv
 INVESTIGATOR_MODEL=openai/gpt-6-luna
@@ -50,7 +50,7 @@ These select the main investigator, title generation, general subagent, and expl
 
 ## Run
 
-After provisioning the platform, configure the selected model-provider key and deploy the agent with `make -C lab/platform investigator`. Use `make -C lab/platform investigator-check` to check the pod and MCP connections. The host OpenCode client connects over a Kubernetes port-forward. See the [deployment and access guide](lab/investigator/README.md) for the private settings file, Service URLs, and connection commands.
+After provisioning the platform, configure the selected model-provider key and deploy the agent with `make -C lab/platform investigator`. Use `make -C lab/platform investigator-check` to check the pod and MCP connections. The host OpenCode client connects through the investigator NodePort published on workstation loopback. See the [deployment and access guide](lab/investigator-setup/README.md) for the private settings file, Service URLs, and connection commands.
 
 ## Configuration
 
@@ -78,4 +78,4 @@ bash build/tests/docker/smoke.sh
 
 The Docker smoke test uses `docker run`, isolated test networking, real MCP servers, and fake model/monitoring/Kubernetes APIs. It exercises both profiles, read operations, denied tools, credential canaries, instruction merging, concurrent sessions, and restart with evidence sources unavailable. All model requests use synthetic endpoints; no paid requests are made. Native OpenSearch initialization requires outbound access to its upstream API schemas. These tests do not measure investigation quality or prove credential isolation.
 
-See the [specifications](docs/specs.md), [design](docs/design.md), [tool reference](docs/tools.md), [lab overview](lab/README.md), and [investigator instructions](lab/investigator/README.md). Article drafts are maintained separately; final Markdown articles belong in this repository.
+See the [specifications](docs/specs.md), [design](docs/design.md), [tool reference](docs/tools.md), [lab overview](lab/README.md), and [investigator instructions](lab/investigator-setup/README.md). Article drafts are maintained separately; final Markdown articles belong in this repository.

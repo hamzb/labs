@@ -67,9 +67,9 @@ Store main investigation guidance under `instructions/main/` and tool usage guid
 - The user starts the preconfigured image, optionally selecting a model profile and supplying credentials. No additional tool configuration or instructions are required.
 - Startup validates the selected configuration and presence of required environment variables, installs the prebuilt instructions, and starts OpenCode. Missing required settings prevent startup; external-system outages do not.
 - Container health reflects OpenCode availability only. Do not run automatic model or integration probes; tool failures are reported during investigations. Development tests verify the specific packaged integrations without exposing credentials.
-- OpenCode runs as an HTTP server bound to localhost. The pod accesses monitoring systems through Kubernetes Services.
+- OpenCode runs as an HTTP server inside the agent pod. The pod accesses monitoring systems through Kubernetes Services.
 - The user connects an OpenCode client to the local server endpoint to submit requests and interact with the agent.
-- Deploy one replica with a dedicated read-only Kubernetes service account. Connect the host client through a port-forward.
+- Deploy one replica with a dedicated read-only Kubernetes service account. Connect the host client through a NodePort Service published on workstation loopback.
 
 ## Sessions and Short-Term Memory
 

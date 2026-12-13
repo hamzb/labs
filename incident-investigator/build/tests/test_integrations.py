@@ -51,7 +51,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("allow_write: false", content)
 
     def test_lab_rbac_has_no_write_or_secret_access(self):
-        content = (ROOT.parent / "lab/platform/components/40-investigator-access/manifests.yaml").read_text()
+        content = (ROOT.parent / "lab/investigator/rbac.yaml").read_text()
         self.assertNotIn('"*"', content)
         self.assertNotIn('"secrets"', content)
         self.assertNotIn('"pods/exec"', content)

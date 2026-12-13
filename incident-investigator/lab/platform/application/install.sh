@@ -17,7 +17,7 @@ if [[ -z "$existing" ]]; then
 fi
 kubectl --context "$LAB_CONTEXT" apply -k "${APPLICATION_ROOT}/manifests"
 kubectl --context "$LAB_CONTEXT" apply -f "${PLATFORM_ROOT}/components/35-catalog/manifests.yaml"
-kubectl --context "$LAB_CONTEXT" apply -f "${PLATFORM_ROOT}/components/40-investigator-access/manifests.yaml"
+kubectl --context "$LAB_CONTEXT" apply -f "${PLATFORM_ROOT}/investigator/rbac.yaml"
 kubectl --context "$LAB_CONTEXT" -n application rollout status statefulset/postgres --timeout=180s
 # The local image tag is reused during development; restart deployments to pick up rebuilt code.
 kubectl --context "$LAB_CONTEXT" -n application rollout restart deployment/orders deployment/inventory deployment/traffic

@@ -6,7 +6,7 @@ This is a specific local investigator, not a general-purpose tool installation f
 
 Extend the digest-pinned OpenCode 2.3.0 Alpine image. The Dockerfile explicitly installs pinned Python dependencies and checksum-verified Prometheus/Kubernetes binaries. OpenCode launches these unmodified MCP servers through their documented stdio entrypoints. There are no wrappers, setup/check hooks, tool installers at runtime, or Compose files.
 
-A single-replica Kubernetes Deployment runs as UID/GID 10001 with a read-only root filesystem and dropped capabilities. A PVC stores OpenCode state and workspace files. Home and /tmp use memory-backed volumes. Use a pod port-forward to reach the loopback listener on port 4096.
+A single-replica Kubernetes Deployment runs as UID/GID 10001 with a read-only root filesystem and dropped capabilities. A PVC stores OpenCode state and workspace files. Home and /tmp use memory-backed volumes. OpenCode listens on port 4096 inside the pod. A NodePort Service and kind port mapping expose it at 127.0.0.1:4096 on the workstation.
 
 ## 2. Files
 

@@ -45,7 +45,7 @@ The investigator obtains logs from OpenSearch, metrics and alerts from Prometheu
 
 ## 1. Incorrect dependency endpoint
 
-**Injection:** run `bash lab/investigator/fault_test_scenarios/wrong-inventory-endpoint.sh` from the repository root. It changes Orders' Inventory URL to a nonexistent hostname, verifies the failure, and restores the original URL after 15 minutes. Keep the operator terminal running; the script prints confirmation and recovery timestamps.
+**Injection:** run `bash lab/investigator-setup/fault_test_scenarios/wrong-inventory-endpoint.sh` from the repository root. It changes Orders' Inventory URL to a nonexistent hostname, verifies the failure, and restores the original URL after 15 minutes. Keep the operator terminal running; the script prints confirmation and recovery timestamps.
 
 **Prompt:**
 
@@ -61,7 +61,7 @@ The investigator obtains logs from OpenSearch, metrics and alerts from Prometheu
 
 ## 2. Slow database transaction
 
-**Injection:** run `bash lab/investigator/fault_test_scenarios/slow-database-transaction.sh` from the repository root. It locks the product rows without changing stock, verifies order failures, and rolls the transaction back after 15 minutes. An optional duration argument accepts 30–3600 seconds. PostgreSQL lock-wait logging must be enabled. The script prints confirmation and recovery timestamps and attempts early cleanup on handled interruption.
+**Injection:** run `bash lab/investigator-setup/fault_test_scenarios/slow-database-transaction.sh` from the repository root. It locks the product rows without changing stock, verifies order failures, and rolls the transaction back after 15 minutes. An optional duration argument accepts 30–3600 seconds. PostgreSQL lock-wait logging must be enabled. The script prints confirmation and recovery timestamps and attempts early cleanup on handled interruption.
 
 **Prompt:**
 
@@ -77,7 +77,7 @@ The investigator obtains logs from OpenSearch, metrics and alerts from Prometheu
 
 ## 3. Container memory limit too low
 
-**Injection:** run `bash lab/investigator/fault_test_scenarios/low-inventory-memory.sh` from the repository root. It saves Inventory's resource settings and rollout strategy, sets a 16 MiB memory limit with an 8 MiB request, and temporarily uses `Recreate` so a healthy old pod cannot hide the failing replacement. It confirms `OOMKilled` and failed orders, then restores the saved settings after 15 minutes. An optional duration accepts 60–3600 seconds. Keep the operator process running; host failure or forced termination can prevent restoration. The fault is scoped to Inventory, not the workstation or node.
+**Injection:** run `bash lab/investigator-setup/fault_test_scenarios/low-inventory-memory.sh` from the repository root. It saves Inventory's resource settings and rollout strategy, sets a 16 MiB memory limit with an 8 MiB request, and temporarily uses `Recreate` so a healthy old pod cannot hide the failing replacement. It confirms `OOMKilled` and failed orders, then restores the saved settings after 15 minutes. An optional duration accepts 60–3600 seconds. Keep the operator process running; host failure or forced termination can prevent restoration. The fault is scoped to Inventory, not the workstation or node.
 
 **Prompt:**
 
